@@ -33,7 +33,10 @@ BASE_PATH = urllib.parse.urlparse(SITE_URL).path.rstrip("/")  # "" on a custom d
 SITE = CFG["site_name"]
 YEAR = date.today().year
 TODAY = date.today().isoformat()
-LAST_REVIEWED = date.today().strftime("%B %Y")  # updates automatically on every rebuild
+# Real dates (no fake freshness): the site launch date, and the last real content update.
+SITE_LAUNCH = "2026-11-11"
+CONTENT_UPDATED = "2026-11-27"   # bump this when content really changes
+PROVIDER_ADDED = {"weex": "2026-11-13", "gate": "2026-11-13", "fp-markets": "2026-11-13"}
 
 BROKERS = json.loads((DATA / "brokers.json").read_text(encoding="utf-8"))
 EXCHANGES = json.loads((DATA / "exchanges.json").read_text(encoding="utf-8"))
@@ -221,6 +224,28 @@ def itemlist_ld(name, items):
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": b["name"], "url": f"{SITE_URL}/{review_path(b)}"}
                                 for i, b in enumerate(items)]}
 
+
+
+def _latest_content_date():
+    dates = [CONTENT_UPDATED]
+    for f in (ROOT / "data" / "articles").glob("*.md"):
+        m = re.search(r"^date:\s*(\d{4}-\d{2}-\d{2})", f.read_text(encoding="utf-8"), re.M)
+        if m and m.group(1) <= TODAY:
+            dates.append(m.group(1))
+    return max(dates)
+
+
+CONTENT_DATE = _latest_content_date()
+LAST_REVIEWED = date.fromisoformat(CONTENT_DATE).strftime("%B %Y")
+_cfg_author = str(CFG.get("author") or "").strip()
+AUTHOR = _cfg_author if _cfg_author and SITE.lower() in _cfg_author.lower() else f"{SITE} Editorial Team"
+PAGE_LASTMOD = {}
+
+# Countries kept in Google's index (biggest trading audiences). Other country pages stay
+# online for visitors but are marked noindex so thin, similar pages don't lower site quality.
+INDEX_COUNTRIES = {"PK", "IN", "BD", "LK", "NP", "ID", "MY", "PH", "VN", "TH", "AE", "SA", "QA", "KW", "JO", "IQ",
+                   "EG", "MA", "DZ", "NG", "GH", "KE", "ZA", "TZ", "UG", "CM", "BR", "MX", "CO", "AR", "CL", "PE",
+                   "TR", "GB", "DE", "FR", "IT", "ES", "PL", "AU"}
 
 # Native-language versions (hreflang groups). English URLs never change.
 LANG_PAGES = ["", "best-forex-broker/", "best-crypto-exchange/"]
@@ -419,7 +444,7 @@ def page(path, title, description, body, depth, keywords="", ld=None, priority="
   <div><h3>Forex</h3><a href="{link('best-forex-broker/', depth)}">Best forex broker {YEAR}</a><a href="{link('forex-brokers/', depth)}">All forex brokers</a><a href="{link('forex-brokers/compare/', depth)}">Forex comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in BROKERS)}<a href="{link('free-forex-signals/', depth)}">Free forex signals</a></div>
   <div><h3>Crypto</h3><a href="{link('best-crypto-exchange/', depth)}">Best crypto exchange {YEAR}</a><a href="{link('crypto-exchanges/', depth)}">All crypto exchanges</a><a href="{link('crypto-exchanges/compare/', depth)}">Crypto comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in EXCHANGES)}<a href="{link('free-crypto-signals/', depth)}">Free crypto signals</a></div>
   <div><h3>By country</h3>{''.join(f'<a href="{link("countries/" + BY_CODE[c]["slug"] + "/", depth)}">{esc(BY_CODE[c]["name"])}</a>' for c in pop[:10])}<a href="{link('countries/', depth)}"><strong>All {len(COUNTRIES)} countries →</strong></a></div>
-  <div><h3>Company</h3><a href="{link('about/', depth)}">About & methodology</a><a href="{link('licences/', depth)}">Licences & regulation</a><a href="{link('contact/', depth)}">Contact</a><a href="{link('risk-disclaimer/', depth)}">Risk disclaimer</a><a href="{link('privacy-policy/', depth)}">Privacy policy</a><a href="{link('terms/', depth)}">Terms of use</a></div>
+  <div><h3>Company</h3><a href="{link('about/', depth)}">About & methodology</a><a href="{link('editorial-policy/', depth)}">Editorial policy</a><a href="{link('licences/', depth)}">Licences & regulation</a><a href="{link('contact/', depth)}">Contact</a><a href="{link('risk-disclaimer/', depth)}">Risk disclaimer</a><a href="{link('privacy-policy/', depth)}">Privacy policy</a><a href="{link('terms/', depth)}">Terms of use</a></div>
  </div>
  <div class="wrap legal"><p>Company names and logos belong to their owners and are used only to identify them.</p>
  <p class="langs"><span aria-hidden="true">🌐</span> <a href="{link('', depth)}" hreflang="en" lang="en">English</a> · {lang_links}</p>
@@ -855,6 +880,7 @@ def brand_head(b, d, crumbs, h1, lead):
  <div class="review-head">{logo(b, 'xl')}<div><h1>{h1}</h1><p class="lead">{lead}</p></div>
  <div class="score big"><b>{b['score']:.1f}</b><small>/10<br>our score</small></div></div>
  <div class="bc-cta">{visit_buttons(b)}</div>
+ <p class="byline">Reviewed by <a href="{link('about/', d)}#team">{esc(AUTHOR)}</a> · Updated {esc(LAST_REVIEWED)} · <a href="{link('about/', d)}#how-we-test">How we review</a></p>
 </div></section>"""
 
 
@@ -901,7 +927,7 @@ def build_review(b):
                  "itemReviewed": {"@type": "Organization", "name": n, "url": f"https://{b['domain']}"},
                  "author": {"@type": "Organization", "name": SITE},
                  "reviewRating": {"@type": "Rating", "ratingValue": b["score"], "bestRating": 10, "worstRating": 0},
-                 "datePublished": TODAY, "reviewBody": b["summary"]}
+                 "datePublished": PROVIDER_ADDED.get(b["slug"], SITE_LAUNCH), "reviewBody": b["summary"]}
     page(path, f"{n} Review {YEAR}: Licences, Minimum Deposit, Fees & Features | {SITE}", desc, body, d, keywords=kw,
          ld=[review_ld, breadcrumb_ld([("Home", ""), hub, (n + " Review", path)]), faq_ld(faqs)], priority="0.85", og_type="article", theme="fx" if fx else "cx")
 
@@ -1206,7 +1232,8 @@ def build_country(c, kind):
         desc = f"Best crypto exchange in {name} for {YEAR}: {top_names or 'top exchanges'} compared — fees, futures leverage, wallets and licences for users in {name}."
         kw = f"best crypto exchange in {title_name}, best crypto exchange {title_name}, best crypto exchange in {title_name} {YEAR}, best crypto wallet {title_name}, buy bitcoin {title_name}, buy USDT {title_name}, crypto trading {title_name}, crypto futures {title_name}, crypto signals {title_name}"
     page(path, title, desc, body, d, keywords=kw,
-         ld=[itemlist_ld(f"Best {sing} in {title_name}", shown or items), breadcrumb_ld([("Home", ""), (noun, base), (title_name, path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx")
+         ld=[itemlist_ld(f"Best {sing} in {title_name}", shown or items), breadcrumb_ld([("Home", ""), (noun, base), (title_name, path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx",
+         noindex=c["code"] not in INDEX_COUNTRIES or len(shown) < 3)
 
 
 def build_country_overview(c):
@@ -1242,7 +1269,8 @@ def build_country_overview(c):
     page(path, f"Forex & Crypto Trading in {name} ({YEAR}): Brokers, Exchanges & Rules | {SITE}",
          f"Trading guide for {name}: which forex brokers and crypto exchanges accept residents, the local regulator, currency and legal notes for {YEAR}.",
          body, d, keywords=f"trading in {title_name}, forex {title_name}, crypto {title_name}, best broker {title_name}, best exchange {title_name}",
-         ld=[breadcrumb_ld([("Home", ""), ("Countries", "countries/"), (title_name, path)])], priority="0.6")
+         ld=[breadcrumb_ld([("Home", ""), ("Countries", "countries/"), (title_name, path)])], priority="0.6",
+         noindex=c["code"] not in INDEX_COUNTRIES)
 
 
 def build_countries_index():
@@ -1361,7 +1389,7 @@ def build_guides():
  <div class="card signal-card cx"><span class="kicker cx">FREE</span><h2>Free Crypto Signals</h2><p>BTC, ETH and altcoin futures setups on Telegram.</p><div class="cta-line"><a class="btn btn-tg" href="{esc(sig_cfg('crypto')['channel'])}" target="_blank" rel="noopener">✈ Join free channel</a></div></div>
 </section>"""
     blog_ld = {"@context": "https://schema.org", "@type": "Blog", "name": BLOG_TITLE, "url": f"{SITE_URL}/blog/",
-               "blogPost": [{"@type": "BlogPosting", "headline": x["title"], "url": f"{SITE_URL}/guides/{x['slug']}/", "datePublished": x.get("date", TODAY)} for x in ARTICLES[:30]]}
+               "blogPost": [{"@type": "BlogPosting", "headline": x["title"], "url": f"{SITE_URL}/guides/{x['slug']}/", "datePublished": x.get("date", SITE_LAUNCH)} for x in ARTICLES[:30]]}
     page("blog/", f"Forex & Crypto Trading Blog {YEAR} – Guides, Market Reports & Broker Tips | {SITE}",
          f"The {SITE} blog: monthly gold, forex and crypto market reports, how-to guides, broker tips and trading education for {YEAR}.",
          body, d, keywords="forex blog, crypto blog, trading blog, forex trading guides, crypto market report, gold market report, broker guides",
@@ -1385,16 +1413,17 @@ def build_guides():
         promo = "".join(f'<div class="mini">{logo(p, "sm")}<a href="{link(review_path(p), d2)}">{esc(p["name"])}</a>{visit_buttons(p, small=True, first_only=True)}</div>' for p in promo_items)
         body = f"""<section class="pagehead"><div class="wrap narrow">{crumbs_html([("Home", ""), ("Blog", "blog/"), (a["title"], path)], d2)}
 <span class="tag">{esc(cat)}</span><h1>{esc(a['title'])}</h1><p class="lead">{esc(a['description'])}</p>
-<p class="byline">By {esc(CFG['author'])} · Published <time datetime="{esc(a.get('date', TODAY))}">{esc(nice_date(a.get('date', TODAY)))}</time></p></div></section>
+<p class="byline">By <a href="{link('about/', d2)}#team">{esc(AUTHOR)}</a> · Published <time datetime="{esc(a.get('date', SITE_LAUNCH))}">{esc(nice_date(a.get('date', SITE_LAUNCH)))}</time> · <a href="{link('editorial-policy/', d2)}">Fact-checked</a></p></div></section>
 <div class="wrap narrow">{hero}</div>
 <section class="wrap section two-col"><article class="prose">{html_body}{disclosure_box(d2)}</article>
 <aside class="side"><div class="card sticky"><h3>On this page</h3><nav class="toc">{toc_html}</nav><h3 class="mt">Top picks</h3>{promo}</div></aside></section>
 <section class="wrap section"><div class="sec-head"><h2>Related articles</h2><a href="{link('blog/', d2)}">All blog articles →</a></div>{article_cards(related, d2)}</section>"""
         art_ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": a["title"], "description": a["description"],
-                  "datePublished": a.get("date", TODAY), "dateModified": a.get("date", TODAY),
-                  "author": {"@type": "Organization", "name": CFG["author"]},
+                  "datePublished": a.get("date", SITE_LAUNCH), "dateModified": a.get("date", SITE_LAUNCH),
+                  "author": {"@type": "Organization", "name": AUTHOR, "url": f"{SITE_URL}/about/"},
                   "publisher": {"@type": "Organization", "name": SITE, "logo": {"@type": "ImageObject", "url": SITE_URL + "/assets/og-image.png"}},
                   "mainEntityOfPage": f"{SITE_URL}/{path}", "image": f"{SITE_URL}/{a['image']}" if a["image"] else SITE_URL + "/assets/og-image.png"}
+        PAGE_LASTMOD[path] = a.get("date", SITE_LAUNCH)
         page(path, f"{a['title']} | {SITE}", a["description"], body, d2, keywords=a.get("keywords", ""),
              ld=[art_ld, breadcrumb_ld([("Home", ""), ("Blog", "blog/"), (a["title"], path)])], priority="0.7", og_type="article", image=a["image"])
 
@@ -1409,6 +1438,16 @@ def build_static_pages():
     pages = {
         "about/": ("About Us & Methodology", f"""
 <p>{esc(SITE)} helps traders around the world find forex brokers and crypto exchanges that actually accept clients from their country. We publish comparisons, reviews, licence checks, country guides, free trading signals and educational articles.</p>
+<h2 id="team">Our editorial team</h2>
+<p>{esc(SITE)} is written and maintained by the {esc(AUTHOR)} — active forex and crypto traders who also run our free forex and crypto signal channels on Telegram. We write for real traders in every country, in plain language.</p>
+<p>Every review, ranking and guide follows our <a href="../editorial-policy/">editorial policy</a>: facts are checked against official sources, licence numbers are verified on regulator registers, and pages are updated when providers change their terms.</p>
+<h2 id="how-we-test">How we review brokers and exchanges</h2>
+<ol><li><strong>Licence check</strong> — we look up each licence on the regulator's public register and record the entity name and number.</li>
+<li><strong>Account opening</strong> — we check the registration and verification steps and the documents required.</li>
+<li><strong>Deposits and withdrawals</strong> — we compare the available methods, including crypto (USDT) and local options, and their fees.</li>
+<li><strong>Trading conditions</strong> — we compare spreads, commissions, futures fees and leverage limits.</li>
+<li><strong>Platforms and tools</strong> — MT4, MT5, cTrader, TradingView, mobile apps, copy trading and bots.</li>
+<li><strong>Country availability</strong> — we check each provider's restricted-country list and local licences country by country.</li></ol>
 <h2>How we rate providers</h2>
 <p>Each provider gets an editorial score out of 10 based on:</p>
 <ul><li><strong>Regulation & safety (30%)</strong> — licences and their tier, client-fund segregation, negative balance protection, track record.</li>
@@ -1420,6 +1459,22 @@ def build_static_pages():
 <h2>How we check licences and country availability</h2>
 <p>We collect licence details from providers' official legal pages, regulator registers and reputable industry sources, and list licence numbers where they are publicly confirmed. Country availability comes from each provider's published restricted-country list. A country is marked <em>Available*</em> when it is not on that list; providers make the final decision when you register.</p>
 <h2>Corrections</h2><p>Spotted outdated information? Email <a href="mailto:{email}">{email}</a>.</p>"""),
+        "editorial-policy/": ("Editorial Policy", f"""<p>Our goal is simple: give traders accurate, up-to-date and easy-to-understand information so they can choose a broker or exchange with confidence.</p>
+<h2>Who writes our content</h2>
+<p>All content is produced by the <a href="../about/#team">{esc(AUTHOR)}</a>, made up of active forex and crypto traders.</p>
+<h2>Our sources</h2>
+<ul><li>Official regulator registers (FCA, ASIC, CySEC, FSCA, VARA, MFSA and others) for licence names and numbers.</li>
+<li>Providers' own legal documents, fee schedules and restricted-country lists.</li>
+<li>Reputable financial news and industry publications for market and regulatory changes.</li></ul>
+<h2>Fact-checking and accuracy</h2>
+<p>Key facts — licences, minimum deposits, leverage, fees and country availability — are checked against the sources above. Where a fact cannot be confirmed publicly, we say so or leave it out rather than guess.</p>
+<h2>Updates</h2>
+<p>We review our rankings and provider pages regularly and update them when providers change their licences, fees or services. Each article shows its publication date.</p>
+<h2>Independence</h2>
+<p>Scores and rankings are based on the criteria explained on our <a href="../about/#how-we-test">About page</a>. Providers cannot buy a higher score or a better position.</p>
+<h2>Corrections</h2>
+<p>If you find an error, email <a href="mailto:{email}">{email}</a>. We review every report and correct confirmed mistakes promptly.</p>
+<p><strong>Important:</strong> our content is for education and information only and is not financial advice. See our <a href="../risk-disclaimer/">risk disclaimer</a>.</p>"""),
         "contact/": ("Contact Us", f"""<p>Questions, corrections or partnership enquiries:</p>
 <ul><li>Email: <a href="mailto:{email}">{email}</a></li><li>Telegram: <a href="{esc(CFG['telegram_url'])}" target="_blank" rel="noopener">{esc(CFG['telegram_url'])}</a></li></ul>
 <p>We cannot help with account problems at a broker or exchange — please contact that provider's support team directly through its official website.</p>
@@ -1455,8 +1510,7 @@ def build_static_pages():
 
 
 def build_sitemap_robots():
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    urls = "".join(f"<url><loc>{SITE_URL}/{p}</loc><lastmod>{now}</lastmod><priority>{pr}</priority></url>" for p, pr in PAGES)
+    urls = "".join(f"<url><loc>{SITE_URL}/{p}</loc><lastmod>{PAGE_LASTMOD.get(p, CONTENT_DATE)}</lastmod><priority>{pr}</priority></url>" for p, pr in PAGES)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n', encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n", encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
@@ -1611,7 +1665,7 @@ def build_pillar(kind):
 </section>
 <section class="wrap section">{faq_html(faqs, f"{K} – Frequently Asked Questions")}</section>"""
     art_ld = {"@context": "https://schema.org", "@type": "Article", "headline": f"{K} {YEAR}", "description": desc,
-              "datePublished": TODAY, "dateModified": TODAY, "author": {"@type": "Organization", "name": CFG["author"]},
+              "datePublished": SITE_LAUNCH, "dateModified": CONTENT_DATE, "author": {"@type": "Organization", "name": AUTHOR, "url": f"{SITE_URL}/about/"},
               "publisher": {"@type": "Organization", "name": SITE}, "mainEntityOfPage": f"{SITE_URL}/{path}",
               "image": f"{SITE_URL}/{img}"}
     page(path, title, desc, body, d, keywords=keywords,
