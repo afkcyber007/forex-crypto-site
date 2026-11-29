@@ -241,11 +241,10 @@ _cfg_author = str(CFG.get("author") or "").strip()
 AUTHOR = _cfg_author if _cfg_author and SITE.lower() in _cfg_author.lower() else f"{SITE} Editorial Team"
 PAGE_LASTMOD = {}
 
-# Countries kept in Google's index (biggest trading audiences). Other country pages stay
-# online for visitors but are marked noindex so thin, similar pages don't lower site quality.
-INDEX_COUNTRIES = {"PK", "IN", "BD", "LK", "NP", "ID", "MY", "PH", "VN", "TH", "AE", "SA", "QA", "KW", "JO", "IQ",
-                   "EG", "MA", "DZ", "NG", "GH", "KE", "ZA", "TZ", "UG", "CM", "BR", "MX", "CO", "AR", "CL", "PE",
-                   "TR", "GB", "DE", "FR", "IT", "ES", "PL", "AU"}
+# Countries kept in Google's index: big trading audiences that have unique local regulation notes.
+# All other country, comparison, sign-up and legit-check pages stay online for visitors but are
+# marked noindex, so Google judges the site only on its most unique pages.
+INDEX_COUNTRIES = {"PK", "IN", "BD", "ID", "MY", "PH", "AE", "SA", "EG", "NG", "KE", "ZA", "TR", "GB", "FR", "AU"}
 
 # Native-language versions (hreflang groups). English URLs never change.
 LANG_PAGES = ["", "best-forex-broker/", "best-crypto-exchange/"]
@@ -979,7 +978,7 @@ def build_signup(b):
          body, d, keywords=kw, ld=[breadcrumb_ld([("Home", ""), hub, (n, rp), ("Sign up", path)]), faq_ld(faqs),
                                     {"@context": "https://schema.org", "@type": "HowTo", "name": f"How to sign up for {n}",
                                      "step": [{"@type": "HowToStep", "name": t, "text": re.sub("<[^>]+>", "", c)} for t, c in steps]}],
-         priority="0.75", og_type="article", theme="fx" if fx else "cx")
+         priority="0.75", og_type="article", theme="fx" if fx else "cx", noindex=True)
 
 
 def build_legit(b):
@@ -1032,7 +1031,7 @@ def build_legit(b):
     page(path, f"Is {n} Real or Fake? Legit Check, Licences & Safety ({YEAR}) | {SITE}",
          f"Is {n} real or fake? {n} is a legitimate {'broker' if fx else 'exchange'} operating since {b['founded']}. See its licences ({reg_summary(b, 3)}), how withdrawals work and how to avoid fake copies.",
          body, d, keywords=kw, ld=[breadcrumb_ld([("Home", ""), hub, (n, rp), ("Real or fake?", path)]), faq_ld(faqs)],
-         priority="0.75", og_type="article", theme="fx" if fx else "cx")
+         priority="0.75", og_type="article", theme="fx" if fx else "cx", noindex=True)
 
 
 # --------------------------------------------------------------------------
@@ -1075,7 +1074,7 @@ def build_vs(a, b):
     page(path, f"{a['name']} vs {b['name']} ({YEAR}): Fees, Licences & Leverage Compared | {SITE}",
          f"{a['name']} vs {b['name']}: side-by-side comparison of licences, minimum deposit ({a['min_deposit']} vs {b['min_deposit']}), leverage, {'spreads' if fx else 'fees'} and features. Which is better in {YEAR}?",
          body, d, keywords=f"{a['name']} vs {b['name']}, {b['name']} vs {a['name']}, {a['name']} or {b['name']}, {a['name']} {b['name']} comparison",
-         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/"), (f"{a['name']} vs {b['name']}", path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx")
+         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/"), (f"{a['name']} vs {b['name']}", path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx", noindex=True)
 
 
 def build_compare_index():
@@ -1091,7 +1090,7 @@ def build_compare_index():
     page("compare/", f"Compare Forex Brokers & Crypto Exchanges ({YEAR}) – Head-to-Head | {SITE}",
          "Head-to-head comparisons: Bitunix vs Binance, BingX vs MEXC, Exness vs IC Markets and more — licences, fees, leverage and minimum deposits.",
          body, d, keywords="broker comparison, exchange comparison, Bitunix vs Binance, Exness vs IC Markets, Binance vs KuCoin",
-         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/")])], priority="0.8")
+         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/")])], priority="0.8", noindex=True)
 
 
 def build_licences():
@@ -1270,7 +1269,7 @@ def build_country_overview(c):
          f"Trading guide for {name}: which forex brokers and crypto exchanges accept residents, the local regulator, currency and legal notes for {YEAR}.",
          body, d, keywords=f"trading in {title_name}, forex {title_name}, crypto {title_name}, best broker {title_name}, best exchange {title_name}",
          ld=[breadcrumb_ld([("Home", ""), ("Countries", "countries/"), (title_name, path)])], priority="0.6",
-         noindex=c["code"] not in INDEX_COUNTRIES)
+         noindex=True)
 
 
 def build_countries_index():
