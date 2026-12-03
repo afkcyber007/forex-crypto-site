@@ -244,7 +244,12 @@ PAGE_LASTMOD = {}
 # Countries kept in Google's index: big trading audiences that have unique local regulation notes.
 # All other country, comparison, sign-up and legit-check pages stay online for visitors but are
 # marked noindex, so Google judges the site only on its most unique pages.
-INDEX_COUNTRIES = {"PK", "IN", "BD", "ID", "MY", "PH", "AE", "SA", "EG", "NG", "KE", "ZA", "TR", "GB", "FR", "AU"}
+INDEX_COUNTRIES = {"PK", "IN", "BD", "ID", "MY", "PH", "AE", "SA", "EG", "NG", "KE", "ZA", "TR", "GB", "FR", "AU", "IE"}
+SHORT_NAME = {"AE": "UAE", "GB": "UK"}  # names people actually search
+# Pages with real search demand (from Search Console) that stay indexed
+INDEX_LEGIT = {"bitunix", "octa", "hfm", "exness", "weex"}
+INDEX_VS = {frozenset(p) for p in [("binance", "mexc"), ("mexc", "kucoin"), ("exness", "vantage"), ("exness", "hfm"), ("exness", "octa"),
+            ("bitunix", "bybit"), ("bitunix", "weex"), ("bitunix", "blofin"), ("bybit", "binance")]}
 
 # Native-language versions (hreflang groups). English URLs never change.
 LANG_PAGES = ["", "best-forex-broker/", "best-crypto-exchange/"]
@@ -907,6 +912,7 @@ def build_review(b):
     aka = b.get("aka")
     if aka:
         faqs[1:1] = [(f"Is {aka} a scam?", f"No. {aka} is the former name of {n}, a real {kind} operating since {b['founded']}. {esc(b['regulation'])}"),
+                     (f"What is the {aka} minimum deposit?", f"{b['min_deposit']}. {b['min_deposit_note']} ({aka} is now called {n}.)"),
                      (f"Is {aka} the same as {n}?", f"Yes. {n} is the current brand name of {aka}. Accounts, platforms and licences continued under the {n} name.")]
     shown = f"{n} ({aka})" if aka else n
     aka_note = f'<p class="muted">{esc(n)} was previously known as <strong>{esc(aka)}</strong>.</p>' if aka else ""
@@ -1018,6 +1024,7 @@ def build_legit(b):
             (f"Can I withdraw money from {n}?", f"Yes. Withdrawals are processed to your verified payment methods {'(usually the same method you deposited with)' if fx else 'or crypto addresses'} after identity verification.")]
     if fca:
         faqs.insert(2, (f"Is {n} regulated by the FCA?", f"Yes — {n} has a UK entity, {fca['entity']}, authorised by the FCA ({fca['number']})."))
+    faqs.append((f"How do I avoid a fake {n} app?", f"Install the {n} app only from the official App Store or Google Play listing, or from the download link on the genuine website you open through our Visit Site button. Never install apps sent as files or links in chats, never share your 2FA codes, and never send money to anyone claiming to be {n} support on Telegram or WhatsApp."))
     body = brand_head(b, d, [("Home", ""), hub, (n, rp), ("Real or fake?", path)], f"Is {esc(n)} Real or Fake? Legit Check {YEAR}", f"{esc(n)}'s licences, track record and how to make sure you are on the official website.") + f"""
 <section class="wrap section two-col">
  <div class="prose">
@@ -1037,11 +1044,11 @@ def build_legit(b):
  </div>
  {brand_sidebar(b, d)}
 </section>"""
-    kw = f"{n} real or fake, is {n} real, is {n} fake, is {n} legit, {n} scam, is {n} a scam, is {n} safe, {n} trusted, {n} licence, {n} regulated, {n} withdrawal"
+    kw = f"{n} real or fake, fake {n}, {n} fake app, is {n} real, is {n} fake, is {n} legit, {n} scam, is {n} a scam, is {n} safe, {n} trusted, {n} licence, {n} regulated, {n} withdrawal"
     page(path, f"Is {n} Real or Fake? Legit Check, Licences & Safety ({YEAR}) | {SITE}",
          f"Is {n} real or fake? {n} is a legitimate {'broker' if fx else 'exchange'} operating since {b['founded']}. See its licences ({reg_summary(b, 3)}), how withdrawals work and how to avoid fake copies.",
          body, d, keywords=kw, ld=[breadcrumb_ld([("Home", ""), hub, (n, rp), ("Real or fake?", path)]), faq_ld(faqs)],
-         priority="0.75", og_type="article", theme="fx" if fx else "cx", noindex=True)
+         priority="0.75", og_type="article", theme="fx" if fx else "cx", noindex=b["slug"] not in INDEX_LEGIT)
 
 
 # --------------------------------------------------------------------------
@@ -1084,7 +1091,7 @@ def build_vs(a, b):
     page(path, f"{a['name']} vs {b['name']} ({YEAR}): Fees, Licences & Leverage Compared | {SITE}",
          f"{a['name']} vs {b['name']}: side-by-side comparison of licences, minimum deposit ({a['min_deposit']} vs {b['min_deposit']}), leverage, {'spreads' if fx else 'fees'} and features. Which is better in {YEAR}?",
          body, d, keywords=f"{a['name']} vs {b['name']}, {b['name']} vs {a['name']}, {a['name']} or {b['name']}, {a['name']} {b['name']} comparison",
-         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/"), (f"{a['name']} vs {b['name']}", path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx", noindex=True)
+         ld=[breadcrumb_ld([("Home", ""), ("Compare", "compare/"), (f"{a['name']} vs {b['name']}", path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx", noindex=frozenset((a["slug"], b["slug"])) not in INDEX_VS)
 
 
 def build_compare_index():
@@ -1216,7 +1223,7 @@ def build_country(c, kind):
     body = f"""
 <section class="pagehead {'fx' if fx else 'cx'}-head"><div class="wrap">
  {crumbs_html([("Home", ""), (noun, base), (title_name, path)], d)}
- <h1>{c['flag']} Best {sing.title()} in {esc(name)} ({YEAR})</h1>
+ <h1>{c['flag']} Best {sing.title()} in {esc(name)}{(' (' + SHORT_NAME[c['code']] + ')') if c['code'] in SHORT_NAME else ''} ({YEAR})</h1>
  <p class="lead">{summary}</p>
  {facts}
 </div></section>
@@ -1233,13 +1240,13 @@ def build_country(c, kind):
 <section class="wrap section"><h2>Best {sing} in other {esc(c['region'])} countries</h2><div class="clist">{region_links}<a href="{link(base, d)}#countries"><strong>All countries →</strong></a></div></section>"""
     top_names = ", ".join(b["name"] for b in avail[:4])
     if fx:
-        title = f"Best Forex Broker in {name} {YEAR}" + (f" – Top {len(shown)} Regulated Brokers" if shown else "") + f" | {SITE}"
+        title = f"Best Forex Broker in {SHORT_NAME.get(c['code'], name)} {YEAR}" + (f" – Top {len(shown)} Regulated Brokers" if shown else "") + f" | {SITE}"
         desc = f"Best forex broker in {name} for {YEAR}: {top_names or 'top regulated brokers'} compared — licences, minimum deposit, leverage and MT4/MT5 for traders in {name}."
-        kw = f"best forex broker in {title_name}, best forex broker {title_name}, best forex broker in {title_name} {YEAR}, forex brokers {title_name}, forex trading {title_name}, regulated forex broker {title_name}, low minimum deposit forex broker {title_name}, MT5 broker {title_name}, gold trading {title_name}, forex signals {title_name}"
+        kw = (f"forex brokers in {SHORT_NAME[c['code']]}, forex broker {SHORT_NAME[c['code']]}, best forex broker {SHORT_NAME[c['code']]}, " if c['code'] in SHORT_NAME else "") + f"best forex broker in {title_name}, best forex broker {title_name}, best forex broker in {title_name} {YEAR}, forex brokers {title_name}, forex trading {title_name}, regulated forex broker {title_name}, low minimum deposit forex broker {title_name}, MT5 broker {title_name}, gold trading {title_name}, forex signals {title_name}"
     else:
-        title = f"Best Crypto Exchange in {name} {YEAR}" + (f" – Top {len(shown)} Exchanges & Wallets" if shown else "") + f" | {SITE}"
+        title = f"Best Crypto Exchange in {SHORT_NAME.get(c['code'], name)} {YEAR}" + (f" – Top {len(shown)} Exchanges & Wallets" if shown else "") + f" | {SITE}"
         desc = f"Best crypto exchange in {name} for {YEAR}: {top_names or 'top exchanges'} compared — fees, futures leverage, wallets and licences for users in {name}."
-        kw = f"best crypto exchange in {title_name}, best crypto exchange {title_name}, best crypto exchange in {title_name} {YEAR}, best crypto wallet {title_name}, buy bitcoin {title_name}, buy USDT {title_name}, crypto trading {title_name}, crypto futures {title_name}, crypto signals {title_name}"
+        kw = (f"crypto exchanges in {SHORT_NAME[c['code']]}, best crypto exchange {SHORT_NAME[c['code']]}, " if c['code'] in SHORT_NAME else "") + f"best crypto exchange in {title_name}, best crypto exchange {title_name}, best crypto exchange in {title_name} {YEAR}, best crypto wallet {title_name}, buy bitcoin {title_name}, buy USDT {title_name}, crypto trading {title_name}, crypto futures {title_name}, crypto signals {title_name}"
     page(path, title, desc, body, d, keywords=kw,
          ld=[itemlist_ld(f"Best {sing} in {title_name}", shown or items), breadcrumb_ld([("Home", ""), (noun, base), (title_name, path)]), faq_ld(faqs)], priority="0.7", theme="fx" if fx else "cx",
          noindex=c["code"] not in INDEX_COUNTRIES or len(shown) < 3)
