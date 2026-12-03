@@ -904,10 +904,16 @@ def build_review(b):
             (f"What is the maximum leverage at {n}?", b["max_leverage"] + ". Choose leverage that matches your risk plan."),
             (f"Is {n} available in my country?", f"{n} welcomes traders from about {avail} countries and territories. Find your country in our <a href=\"{link('countries/', d)}\">country guides</a> to confirm."),
             (f"How do I sign up for {n}?", f"Use the Visit Site button, register with email or phone, verify your identity and fund your account. See our step-by-step <a href=\"sign-up/\">{esc(n)} sign-up guide</a>.")]
-    body = brand_head(b, d, [("Home", ""), hub, (n + " Review", path)], f"{esc(n)} Review {YEAR}", esc(b["tagline"])) + f"""
+    aka = b.get("aka")
+    if aka:
+        faqs[1:1] = [(f"Is {aka} a scam?", f"No. {aka} is the former name of {n}, a real {kind} operating since {b['founded']}. {esc(b['regulation'])}"),
+                     (f"Is {aka} the same as {n}?", f"Yes. {n} is the current brand name of {aka}. Accounts, platforms and licences continued under the {n} name.")]
+    shown = f"{n} ({aka})" if aka else n
+    aka_note = f'<p class="muted">{esc(n)} was previously known as <strong>{esc(aka)}</strong>.</p>' if aka else ""
+    body = brand_head(b, d, [("Home", ""), hub, (n + " Review", path)], f"{esc(shown)} Review {YEAR}", esc(b["tagline"])) + f"""
 <section class="wrap section two-col">
  <div class="prose">
-  <div class="verdict card"><span class="pill ok">✓ {len(b['licences'])} licence{'s' if len(b['licences']) != 1 else ''} / registration{'s' if len(b['licences']) != 1 else ''}</span> <span class="pill ok">✓ Available in ~{avail} countries</span> <span class="pill">Since {esc(b['founded'])}</span><p>{esc(b['summary'])}</p></div>
+  <div class="verdict card"><span class="pill ok">✓ {len(b['licences'])} licence{'s' if len(b['licences']) != 1 else ''} / registration{'s' if len(b['licences']) != 1 else ''}</span> <span class="pill ok">✓ Available in ~{avail} countries</span> <span class="pill">Since {esc(b['founded'])}</span><p>{esc(b['summary'])}</p>{aka_note}</div>
   <h2>{esc(n)} key facts</h2><div class="table-wrap"><table class="facts-table">{table}</table></div>
   <div class="card pc"><h3>Why traders choose {esc(n)}</h3><ul class="ticks">{''.join(f'<li>{esc(p)}</li>' for p in b['pros'])}</ul></div>
   <h2 id="licences">{esc(n)} licences &amp; regulation</h2>
@@ -921,13 +927,17 @@ def build_review(b):
  {brand_sidebar(b, d)}
 </section>"""
     kw = f"{n} review, {n} review {YEAR}, is {n} safe, is {n} legit, {n} real or fake, {n} minimum deposit, {n} regulation, {n} licence, {n} leverage, {n} fees, {n} app"
-    desc = f"{n} review {YEAR}: licences ({reg_summary(b, 4)}), minimum deposit {b['min_deposit']}, leverage, {'spreads' if fx else 'fees'}, features and how to open an account."
+    if aka:
+        kw += f", {aka}, {aka} review, is {aka} a scam, {aka} broker, {aka} {n}"
+    desc = f"{shown} review {YEAR}: licences ({reg_summary(b, 4)}), minimum deposit {b['min_deposit']}, leverage, {'spreads' if fx else 'fees'}, features and how to open an account."
     review_ld = {"@context": "https://schema.org", "@type": "Review",
                  "itemReviewed": {"@type": "Organization", "name": n, "url": f"https://{b['domain']}"},
                  "author": {"@type": "Organization", "name": SITE},
                  "reviewRating": {"@type": "Rating", "ratingValue": b["score"], "bestRating": 10, "worstRating": 0},
                  "datePublished": PROVIDER_ADDED.get(b["slug"], SITE_LAUNCH), "reviewBody": b["summary"]}
-    page(path, f"{n} Review {YEAR}: Licences, Minimum Deposit, Fees & Features | {SITE}", desc, body, d, keywords=kw,
+    title = (f"{shown} Review {YEAR}: Licences, Fees & Minimum Deposit | {SITE}" if aka
+             else f"{n} Review {YEAR}: Licences, Minimum Deposit, Fees & Features | {SITE}")
+    page(path, title, desc, body, d, keywords=kw,
          ld=[review_ld, breadcrumb_ld([("Home", ""), hub, (n + " Review", path)]), faq_ld(faqs)], priority="0.85", og_type="article", theme="fx" if fx else "cx")
 
 

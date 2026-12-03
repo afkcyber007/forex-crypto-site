@@ -560,7 +560,8 @@
   ],
   "unclear": [],
   "summary": "HFM (formerly HotForex) is a multi-award-winning broker operating since 2010, regulated by seven authorities including the UK FCA, CySEC and the Dubai DFSA. It combines a $0 minimum deposit, raw-spread Zero accounts, MT4/MT5 and the HFCOPY copy-trading platform.",
-  "top_pick": false
+  "top_pick": false,
+  "aka": "HotForex"
  },
  {
   "slug": "eightcap",
@@ -870,7 +871,8 @@
    "SE"
   ],
   "summary": "Octa (formerly OctaFX) has served traders since 2011 and is known for commission-free, swap-free trading, a low $25 minimum deposit and its own OctaTrader platform alongside MT4 and MT5. It is regulated by CySEC, the FSCA, the FSC Mauritius and MISA, and offers built-in copy trading.",
-  "top_pick": false
+  "top_pick": false,
+  "aka": "OctaFX"
  },
  {
   "slug": "roboforex",
