@@ -232,6 +232,9 @@ SPECS = {
     "how-to-short-crypto": ("crypto", "candles", "SHORT CRYPTO", "PROFIT WHEN IT FALLS"),
     "how-to-avoid-liquidation-in-crypto-futures": ("crypto", "candles", "AVOID LIQUIDATION", "LOW LEVERAGE · STOP LOSS"),
     "how-to-withdraw-money-from-a-forex-broker": ("forex", "area", "WITHDRAW PROFITS", "FAST PAYOUTS"),
+    "is-bitunix-safe-how-to-spot-fake-bitunix-apps": ("crypto", "area", "IS BITUNIX SAFE?", "SPOT FAKE APPS"),
+    "hfm-hotforex-minimum-deposit-and-account-types": ("forex", "candles", "HFM ACCOUNTS", "MINIMUM DEPOSIT $0"),
+    "mexc-vs-binance-which-is-better": ("crypto", "depth", "MEXC VS BINANCE", "FEES · COINS · LICENCES"),
     "best-forex-broker-ranking": ("forex", "candles", "BEST FOREX BROKER", "RANKED"),
     "best-crypto-exchange-ranking": ("crypto", "depth", "BEST CRYPTO EXCHANGE", "RANKED"),
 }
