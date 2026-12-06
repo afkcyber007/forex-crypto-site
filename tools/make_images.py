@@ -235,6 +235,10 @@ SPECS = {
     "is-bitunix-safe-how-to-spot-fake-bitunix-apps": ("crypto", "area", "IS BITUNIX SAFE?", "SPOT FAKE APPS"),
     "hfm-hotforex-minimum-deposit-and-account-types": ("forex", "candles", "HFM ACCOUNTS", "MINIMUM DEPOSIT $0"),
     "mexc-vs-binance-which-is-better": ("crypto", "depth", "MEXC VS BINANCE", "FEES · COINS · LICENCES"),
+    "what-is-cryptocurrency-beginners-guide": ("crypto", "area", "WHAT IS CRYPTO?", "BEGINNER'S GUIDE"),
+    "what-is-usdt-tether": ("crypto", "depth", "WHAT IS USDT?", "TRC20 · BEP20 · ERC20"),
+    "best-forex-trading-apps": ("forex", "candles", "FOREX TRADING APPS", "MT5 · TRADINGVIEW"),
+    "how-to-start-crypto-trading-for-beginners": ("crypto", "candles", "START CRYPTO TRADING", "STEP BY STEP"),
     "best-forex-broker-ranking": ("forex", "candles", "BEST FOREX BROKER", "RANKED"),
     "best-crypto-exchange-ranking": ("crypto", "depth", "BEST CRYPTO EXCHANGE", "RANKED"),
 }

@@ -445,8 +445,8 @@ def page(path, title, description, body, depth, keywords="", ld=None, priority="
  <div class="wrap foot-grid">
   <div><p class="brand"><img src="{r}assets/favicon.svg" alt="" width="28" height="28"> {esc(SITE)}</p><p>{esc(CFG['site_tagline'])}. Independent comparisons of forex brokers and crypto exchanges for traders in {len(COUNTRIES)} countries and territories worldwide.</p>
   <p><a class="btn btn-tg" href="{esc(CFG['telegram_url'])}" target="_blank" rel="noopener">Join our Telegram</a></p></div>
-  <div><h3>Forex</h3><a href="{link('best-forex-broker/', depth)}">Best forex broker {YEAR}</a><a href="{link('forex-brokers/', depth)}">All forex brokers</a><a href="{link('forex-brokers/compare/', depth)}">Forex comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in BROKERS)}<a href="{link('free-forex-signals/', depth)}">Free forex signals</a></div>
-  <div><h3>Crypto</h3><a href="{link('best-crypto-exchange/', depth)}">Best crypto exchange {YEAR}</a><a href="{link('crypto-exchanges/', depth)}">All crypto exchanges</a><a href="{link('crypto-exchanges/compare/', depth)}">Crypto comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in EXCHANGES)}<a href="{link('free-crypto-signals/', depth)}">Free crypto signals</a></div>
+  <div><h3>Forex</h3><a href="{link('best-forex-broker/', depth)}">Best forex broker {YEAR}</a><a href="{link('forex-brokers/', depth)}">All forex brokers</a><a href="{link('forex-brokers/compare/', depth)}">Forex comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in BROKERS)}<a href="{link('free-forex-signals/', depth)}">Free forex signals</a><a href="{link('forex-calculator/', depth)}">Forex lot size calculator</a><a href="{link('economic-calendar/', depth)}">Economic calendar</a><a href="{link('live-forex-charts/', depth)}">Live forex &amp; gold charts</a></div>
+  <div><h3>Crypto</h3><a href="{link('best-crypto-exchange/', depth)}">Best crypto exchange {YEAR}</a><a href="{link('crypto-exchanges/', depth)}">All crypto exchanges</a><a href="{link('crypto-exchanges/compare/', depth)}">Crypto comparison table</a>{''.join(f'<a href="{link(review_path(b), depth)}">{esc(b["name"])} review</a>' for b in EXCHANGES)}<a href="{link('free-crypto-signals/', depth)}">Free crypto signals</a><a href="{link('crypto-prices/', depth)}">Live crypto prices</a></div>
   <div><h3>By country</h3>{''.join(f'<a href="{link("countries/" + BY_CODE[c]["slug"] + "/", depth)}">{esc(BY_CODE[c]["name"])}</a>' for c in pop[:10])}<a href="{link('countries/', depth)}"><strong>All {len(COUNTRIES)} countries →</strong></a></div>
   <div><h3>Company</h3><a href="{link('about/', depth)}">About & methodology</a><a href="{link('editorial-policy/', depth)}">Editorial policy</a><a href="{link('licences/', depth)}">Licences & regulation</a><a href="{link('contact/', depth)}">Contact</a><a href="{link('risk-disclaimer/', depth)}">Risk disclaimer</a><a href="{link('privacy-policy/', depth)}">Privacy policy</a><a href="{link('terms/', depth)}">Terms of use</a></div>
  </div>
@@ -1814,6 +1814,137 @@ def build_indexnow_key():
     (OUT / f"{k}.txt").write_text(k, encoding="utf-8")
 
 
+
+# --------------------------------------------------------------------------
+# Free tools: live charts, economic calendar, lot size calculator, crypto prices
+# --------------------------------------------------------------------------
+def tv_widget(script, cfg, height=600):
+    return (f'<div class="tool-widget" style="min-height:{height}px"><div class="tradingview-widget-container" style="height:{height}px">'
+            f'<div class="tradingview-widget-container__widget" style="height:100%"></div>'
+            f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/{script}" async>{json.dumps(cfg)}</script></div></div>')
+
+
+def tool_page(path, title, desc, h1, lead, tool_html, prose, faqs, kw, theme="fx"):
+    d = path.count("/")
+    crumbs = [("Home", ""), (h1, path)]
+    body = f"""
+<section class="pagehead {theme}-head"><div class="wrap">
+ {crumbs_html(crumbs, d)}
+ <h1>{esc(h1)}</h1>
+ <p class="lead">{lead}</p>
+</div></section>
+<section class="wrap section">{tool_html}</section>
+<section class="wrap section prose">{prose}
+{faq_html(faqs)}
+<p class="muted tiny">Live data is provided by TradingView and may be delayed. Information only — not financial advice.</p></section>"""
+    page(path, title, desc, body, d, keywords=kw, priority="0.8", theme=theme,
+         ld=[{"@context": "https://schema.org", "@type": "WebPage", "name": h1, "url": f"{SITE_URL}/{path}", "inLanguage": "en"},
+             breadcrumb_ld(crumbs), faq_ld(faqs)])
+
+
+def build_tools():
+    L = lambda p: link(p, 1)
+    # 1. Live forex & gold charts
+    chart = tv_widget("embed-widget-advanced-chart.js", {"autosize": True, "symbol": "OANDA:XAUUSD", "interval": "60", "timezone": "Etc/UTC",
+                      "theme": "light", "style": "1", "locale": "en", "allow_symbol_change": True, "calendar": False, "support_host": "https://www.tradingview.com"}, 560)
+    rates = tv_widget("embed-widget-forex-cross-rates.js", {"width": "100%", "height": 400, "currencies": ["EUR", "USD", "JPY", "GBP", "CHF", "AUD", "CAD", "NZD"],
+                      "isTransparent": False, "colorTheme": "light", "locale": "en"}, 400)
+    tool_page("live-forex-charts/", f"Live Forex Charts & Gold Price Today ({YEAR})",
+              "Free live forex charts and the gold price (XAU/USD) today, with real-time currency cross rates. Change the symbol to EUR/USD, GBP/USD, US30, NAS100 or Bitcoin.",
+              "Live Forex Charts & Gold Price Today",
+              "Real-time charts for gold (XAU/USD), major currency pairs and indices — free, no sign-up. Use the symbol box to switch to any market.",
+              chart + "<h2>Live currency cross rates</h2>" + rates,
+              f"""<h2>How to use these live charts</h2>
+<ul><li><strong>Change the market:</strong> click the symbol name at the top left of the chart and type EURUSD, GBPUSD, XAUUSD, US30, NAS100 or BTCUSD.</li>
+<li><strong>Change the timeframe:</strong> use 15m or 1h for intraday trading and 4h or 1D to see the trend.</li>
+<li><strong>Add indicators:</strong> click <em>Indicators</em> and add moving averages, RSI or ATR.</li></ul>
+<p>New to charts? Read <a href="{L('guides/how-to-read-candlestick-charts/')}">how to read candlestick charts</a>, <a href="{L('guides/how-to-use-tradingview-for-beginners/')}">how to use TradingView</a> and <a href="{L('guides/how-to-trade-gold-xauusd/')}">how to trade gold</a>.</p>
+<h2>Ready to trade?</h2><p>Compare the <a href="{L('best-forex-broker/')}">best forex brokers</a> for gold and currency trading, or get our <a href="{L('free-forex-signals/')}">free forex signals</a>.</p>""",
+              [("Is the gold price on this page live?", "Yes. The chart shows live XAU/USD prices from TradingView. Prices may differ very slightly between brokers."),
+               ("Can I see other currency pairs?", "Yes. Click the symbol name on the chart and type any pair, such as EURUSD, GBPJPY or USDJPY."),
+               ("Are these forex charts free?", "Yes — completely free, with no account or download needed.")],
+              "live forex charts, forex charts live, forex market live, gold price today, gold forex price now, xauusd live chart, live currency rates, forex chart")
+    # 2. Economic calendar
+    cal = tv_widget("embed-widget-events.js", {"colorTheme": "light", "isTransparent": False, "width": "100%", "height": 650, "locale": "en",
+                    "importanceFilter": "0,1", "countryFilter": "us,eu,gb,jp,au,ca,ch,cn,nz,in"}, 650)
+    tool_page("economic-calendar/", f"Forex Economic Calendar Today – Live ({YEAR})",
+              "Live forex economic calendar: today's high-impact news like NFP, CPI and interest-rate decisions, with forecast and actual values. Free, updated in real time.",
+              "Forex Economic Calendar (Live)",
+              "Today's and this week's market-moving events — NFP, CPI, central bank decisions and more — shown in your local time.",
+              cal,
+              f"""<h2>How to read the economic calendar</h2>
+<p>Each event shows its time, country, importance, and the <strong>previous</strong>, <strong>forecast</strong> and <strong>actual</strong> values. Markets move most when the actual number is very different from the forecast.</p>
+<ul><li><strong>High-impact events:</strong> NFP (US jobs), CPI (inflation), FOMC and other central bank rate decisions, GDP.</li>
+<li><strong>Before news:</strong> spreads can widen and prices can jump — many traders avoid opening new trades a few minutes before high-impact releases.</li>
+<li><strong>Gold, indices and crypto</strong> also react to major US data.</li></ul>
+<p>Learn more in our full guide: <a href="{L('guides/how-to-read-the-economic-calendar/')}">how to read the economic calendar</a>, plus <a href="{L('guides/how-to-set-stop-loss-and-take-profit/')}">how to set stop loss and take profit</a>.</p>""",
+              [("What time zone does the calendar use?", "The calendar automatically shows events in your device's local time."),
+               ("Which events move forex the most?", "US Non-Farm Payrolls (NFP), CPI inflation data and central bank interest-rate decisions such as the FOMC usually cause the biggest moves."),
+               ("Is this calendar free?", "Yes. It is free and updates in real time.")],
+              "forex calendar, economic calendar, forex economic calendar, forex news today, forex calendar today, economic calendar today, nfp date, cpi release")
+    # 3. Lot size & pip calculator
+    calc = """<div class="card calc" id="lotcalc">
+ <div class="calc-grid">
+  <label>Account balance (USD)<input type="number" id="c_bal" value="1000" min="0" step="any"></label>
+  <label>Risk per trade (%)<input type="number" id="c_risk" value="1" min="0" step="any"></label>
+  <label>Instrument<select id="c_inst">
+   <option value="10" data-unit="pips">EUR/USD, GBP/USD, AUD/USD (USD-quoted)</option>
+   <option value="6.5" data-unit="pips">USD/JPY &amp; JPY pairs (approx.)</option>
+   <option value="100" data-unit="$ price move">Gold XAU/USD (100 oz per lot)</option>
+   <option value="1" data-unit="points">Indices US30 / NAS100 ($1 per point per lot — check broker)</option>
+   <option value="custom" data-unit="pips">Custom pip value</option></select></label>
+  <label><span>Stop loss (<span id="c_unit">pips</span>)</span><input type="number" id="c_sl" value="20" min="0" step="any"></label>
+  <label id="c_customwrap" hidden>Value per pip per 1 lot (USD)<input type="number" id="c_custom" value="10" min="0" step="any"></label>
+ </div>
+ <div class="calc-out">
+  <div><small>Amount at risk</small><b id="o_risk">$10.00</b></div>
+  <div><small>Position size</small><b id="o_lots">0.05 lots</b></div>
+  <div><small>Value per pip / point</small><b id="o_pip">$0.50</b></div>
+ </div>
+</div>
+<script>
+(function(){var $=function(i){return document.getElementById(i)};
+function calc(){var bal=+$('c_bal').value||0,r=+$('c_risk').value||0,sl=+$('c_sl').value||0,o=$('c_inst').selectedOptions[0];
+ $('c_unit').textContent=o.dataset.unit;$('c_customwrap').hidden=o.value!=='custom';
+ var pv=o.value==='custom'?(+$('c_custom').value||0):+o.value;var risk=bal*r/100;var lots=(sl>0&&pv>0)?risk/(sl*pv):0;
+ $('o_risk').textContent='$'+risk.toFixed(2);$('o_lots').textContent=(lots>0&&lots<0.01)?'Below 0.01 lots (use a cent account)':(Math.floor(lots*100)/100).toFixed(2)+' lots';$('o_pip').textContent='$'+(Math.floor(lots*100)/100*pv).toFixed(2);}
+ ['c_bal','c_risk','c_inst','c_sl','c_custom'].forEach(function(i){$(i).addEventListener('input',calc);$(i).addEventListener('change',calc)});calc();})();
+</script>"""
+    tool_page("forex-calculator/", f"Forex Lot Size Calculator & Pip Value Calculator ({YEAR})",
+              "Free forex lot size calculator: enter your balance, risk % and stop loss to get the right position size for EUR/USD, gold, JPY pairs and indices.",
+              "Forex Lot Size & Pip Value Calculator",
+              "Find the right position size in seconds — so every trade risks exactly the amount you choose.",
+              calc,
+              f"""<h2>How the calculator works</h2>
+<p>It uses the standard position-size formula: <strong>Lot size = Risk amount ÷ (Stop loss × Value per pip per lot)</strong>. With a $1,000 account, 1% risk ($10) and a 20-pip stop on EUR/USD, the correct size is 0.05 lots.</p>
+<ul><li><strong>USD-quoted pairs</strong> (EUR/USD, GBP/USD, AUD/USD): about $10 per pip per standard lot.</li>
+<li><strong>Gold (XAU/USD):</strong> 1 lot is usually 100 ounces, so a $1 move equals $100 per lot.</li>
+<li><strong>JPY pairs and indices:</strong> values depend on the exchange rate and your broker's contract size — check the contract specification and use the custom option for exact numbers.</li></ul>
+<p>Results are rounded down to 0.01 lots. Read the full guide on <a href="{L('guides/how-to-calculate-lot-size-in-forex/')}">how to calculate lot size</a> and our <a href="{L('guides/risk-management-for-traders/')}">risk management guide</a>.</p>""",
+              [("How much should I risk per trade?", "Most professional traders risk 1–2% of their account on a single trade."),
+               ("What is the pip value of 1 lot of EUR/USD?", "About $10 per pip for one standard lot (100,000 units)."),
+               ("What if the result is below 0.01 lots?", "Your stop is too wide for your account size. Use a smaller stop, a lower risk, or a cent account offered by brokers such as Exness, HFM and PU Prime.")],
+              "forex calculator, lot size calculator, forex lot size calculator, pip value calculator, position size calculator, gold lot size calculator, forex risk calculator")
+    # 4. Live crypto prices
+    scr = tv_widget("embed-widget-screener.js", {"width": "100%", "height": 650, "defaultColumn": "overview", "screener_type": "crypto_mkt",
+                    "displayCurrency": "USD", "colorTheme": "light", "locale": "en", "isTransparent": False}, 650)
+    tool_page("crypto-prices/", f"Live Crypto Prices Today & Market Cap ({YEAR})",
+              "Live crypto prices today: Bitcoin, Ethereum, XRP, Solana, BNB and more, with market cap, 24h change and volume — free and updated in real time.",
+              "Live Crypto Prices Today",
+              "Real-time prices, market cap and 24-hour change for the top cryptocurrencies.",
+              scr,
+              f"""<h2>How to use the crypto price table</h2>
+<ul><li><strong>Sort</strong> by market cap, price change or volume by clicking a column title.</li>
+<li><strong>Market cap</strong> = price × circulating supply. It shows a coin's overall size.</li>
+<li><strong>24h change and volume</strong> show how active a coin is today.</li></ul>
+<h2>Where to buy and trade these coins</h2>
+<p>Our top-rated exchanges are <a href="{L('exchanges/bitunix/')}">Bitunix</a>, <a href="{L('exchanges/weex/')}">WEEX</a> and <a href="{L('exchanges/blofin/')}">BloFin</a>. Compare all options in the <a href="{L('best-crypto-exchange/')}">best crypto exchange</a> ranking, learn <a href="{L('guides/how-to-buy-bitcoin-for-the-first-time/')}">how to buy Bitcoin</a>, or join our <a href="{L('free-crypto-signals/')}">free crypto signals</a>.</p>""",
+              [("Are these crypto prices live?", "Yes. Prices update in real time from TradingView market data."),
+               ("What is crypto market cap?", "Market capitalisation is a coin's price multiplied by its circulating supply."),
+               ("Where can I buy crypto?", "On a trusted exchange such as Bitunix, WEEX, BloFin, Bybit or Binance — see our crypto exchange ranking.")],
+              "crypto prices, live crypto prices, crypto prices today, crypto market cap, cryptocurrency prices, crypto market today, bitcoin price, crypto price", theme="cx")
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -1844,6 +1975,7 @@ def main():
     build_signals("crypto")
     build_signals_hub()
     build_guides()
+    build_tools()
     for lang in i18n.NATIVE:
         build_native(lang)
     build_static_pages()

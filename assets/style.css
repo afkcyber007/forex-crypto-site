@@ -416,3 +416,14 @@ ol.quick li{margin:.45em 0;font-weight:600}
 @media (max-width:480px){.top .brand span{font-size:.9rem}.top .brand img{width:28px;height:28px}.top-in{gap:10px}}
 @media (max-width:400px){.langsw select{width:76px}.top .brand span{font-size:.78rem}.top-in{gap:8px}}
 .side-cta.sticky{position:static}
+/* tools */
+.tool-widget{background:#fff;border:1px solid #e3e8f2;border-radius:16px;overflow:hidden;margin:0 0 22px}
+.calc{padding:22px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.calc-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.92rem}
+.calc-grid input,.calc-grid select{padding:11px 12px;border:1px solid #cfd8e8;border-radius:10px;font:inherit;font-weight:500;background:#fff}
+.calc-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:18px}
+.calc-out div{background:#0f1a33;color:#fff;border-radius:12px;padding:14px 16px}
+.calc-out small{display:block;color:#9fb1d4;font-size:.8rem}
+.calc-out b{font-size:1.45rem}
+.calc-grid label[hidden]{display:none}
